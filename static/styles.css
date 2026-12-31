@@ -53,3 +53,12 @@ body{
 .toast{border-color:#3a4658;background:#1a222d;color:#edf0f5}
 .toast.error{border-color:#75404a;background:#2b171d}
 .pdf-preview-wrap iframe{border-color:#394452}
+
+/* Iconografía SVG consistente: trazos limpios, proporciones y estados accesibles. */
+.brand-mark{overflow:hidden}
+.brand-mark svg{width:36px;height:36px;display:block}
+.section-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn-icon{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn{gap:9px}
+.btn-primary .btn-icon{stroke-width:2}
+.btn:focus-visible{outline:2px solid #aabaff;outline-offset:3px}

@@ -1,119 +1,199 @@
 #!/usr/bin/env python3
-"""Gestor de registros y documentos internos. Python 3 / Tkinter."""
+"""Gestor local de registros y resúmenes internos. Python 3 + Tkinter."""
 from __future__ import annotations
-import csv, re, subprocess
+import re, subprocess, logging
 from pathlib import Path
 from datetime import datetime
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-APP_DIR=Path(__file__).resolve().parent
-ORDERS=APP_DIR/"orders"
-TEMPLATE=APP_DIR/"text-template.txt"
-COLUMNS=["FECHA","FOLIO URL","TK","CENTRO","OPERADOR","NOMBRE","RFC","CELULAR","CORREO ELECTRONICO","URL COMPLETO","PRODUCTO","MODELO","REFERENCIA","INGRESOS","CP","TURNO","BASE","LINEA CRED","CRED-AUTO","CRED-HIP","NOTIFICACION ENVIADA"]
+BASE = Path(__file__).resolve().parent
+ORDERS = BASE / "orders"
+TEMPLATE = BASE / "text-template.txt"
+LOG = BASE / "errors.log"
+COLUMNS = ["FECHA","FOLIO URL","TK","CENTRO","OPERADOR","NOMBRE","RFC","CELULAR","CORREO ELECTRONICO","URL COMPLETO","PRODUCTO","MODELO","REFERENCIA","INGRESOS","CP","TURNO","BASE","LINEA CRED","CRED-AUTO","CRED-HIP","NOTIFICACION ENVIADA"]
+logging.basicConfig(filename=LOG, level=logging.ERROR, format="%(asctime)s %(levelname)s %(message)s")
 
-def norm(s): return re.sub(r"\s+"," ",s.strip().upper())
-def parse_row(raw):
-    lines=[x for x in raw.splitlines() if x.strip()]
-    if not lines: raise ValueError("Pega una fila de Excel.")
-    rows=[[v.strip() for v in line.split("\t")] for line in lines]
-    hi=next((i for i,r in enumerate(rows) if "FOLIO URL" in [norm(x) for x in r]),None)
-    if hi is not None:
-        headers=[norm(x) for x in rows[hi]]
-        data=next((r for r in rows[hi+1:] if any(r)),None)
-        if data is None: raise ValueError("Se detectaron encabezados, pero falta la fila de datos.")
-        mapped={h:data[i] if i<len(data) else "" for i,h in enumerate(headers)}
-        result={c:mapped.get(norm(c),"") for c in COLUMNS}
+def normalize(s):
+    return re.sub(r"\\s+", " ", s.strip()).upper()
+
+def parse_excel(raw):
+    rows = [[v.strip() for v in line.split("\\t")] for line in raw.splitlines() if line.strip()]
+    if not rows:
+        raise ValueError("Pega una fila de Excel (con o sin encabezados).")
+    header_index = next((i for i, row in enumerate(rows) if "FOLIO URL" in [normalize(x) for x in row]), None)
+    if header_index is not None:
+        headers = [normalize(x) for x in rows[header_index]]
+        data_row = next((r for r in rows[header_index + 1:] if any(r)), None)
+        if data_row is None:
+            raise ValueError("Se detectaron encabezados, pero no hay una fila de datos debajo.")
+        if len(headers) != len(COLUMNS) or any(normalize(c) not in headers for c in COLUMNS):
+            raise ValueError("Los encabezados no coinciden con el esquema esperado. Verifica el orden y los nombres.")
+        data = {c: data_row[headers.index(normalize(c))] if headers.index(normalize(c)) < len(data_row) else "" for c in COLUMNS}
     else:
-        data=max(rows,key=len)
-        if len(data)!=len(COLUMNS): raise ValueError(f"Se esperaban {len(COLUMNS)} columnas y se detectaron {len(data)}.")
-        result=dict(zip(COLUMNS,data))
-    required=("FOLIO URL","NOMBRE","CELULAR","CORREO ELECTRONICO","MODELO","INGRESOS")
-    missing=[c for c in required if not result.get(c,"").strip()]
-    if missing: raise ValueError("Faltan campos: "+", ".join(missing))
-    if not re.fullmatch(r"[A-Za-z0-9_-]{4,40}",result["FOLIO URL"]): raise ValueError("El folio contiene caracteres no permitidos.")
-    return result
+        if len(rows) != 1:
+            raise ValueError("Pega una sola fila sin encabezados.")
+        if len(rows[0]) != len(COLUMNS):
+            raise ValueError(f"Se esperaban {len(COLUMNS)} columnas y se detectaron {len(rows[0])}.")
+        data = dict(zip(COLUMNS, rows[0]))
+    required = ["FOLIO URL", "NOMBRE", "CELULAR", "CORREO ELECTRONICO", "MODELO", "INGRESOS"]
+    missing = [c for c in required if not data.get(c, "").strip()]
+    if missing:
+        raise ValueError("Faltan campos obligatorios: " + ", ".join(missing))
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", data["FOLIO URL"]):
+        raise ValueError("El folio solo puede contener letras, números, guion y guion bajo.")
+    return data
 
-def money(value):
-    cleaned=re.sub(r"[^0-9.]","",value.replace(",",""))
-    amount=float(cleaned)
-    if amount<=0: raise ValueError("El monto debe ser mayor que cero.")
-    return "$"+format(amount,",.2f")+" MXN"
+def format_money(raw):
+    value = raw.strip().replace(",", "").replace("$", "").replace("MXN", "").strip()
+    if not re.fullmatch(r"\\d+(?:\\.\\d{1,2})?", value):
+        raise ValueError("Introduce un monto numérico válido, por ejemplo 1250.00.")
+    amount = float(value)
+    if amount <= 0:
+        raise ValueError("El monto debe ser mayor que cero.")
+    return f"$ {amount:,.2f} MXN"
 
-def make_pdf(path,data,amount):
-    try: import fitz
-    except ImportError: raise RuntimeError("Instala PyMuPDF: python3 -m pip install --user pymupdf")
-    doc=fitz.open(); page=doc.new_page(width=595,height=842)
-    navy=(0.05,0.18,0.34)
-    page.insert_text((48,58),"RESUMEN INTERNO DE REGISTRO",fontsize=17,fontname="helv",color=navy)
-    page.draw_line((48,72),(547,72),color=navy,width=1.2)
-    page.insert_text((48,105),"Documento informativo interno. No es una autorización bancaria ni una instrucción de pago.",fontsize=8,color=(.35,.35,.35))
-    fields=[("Folio",data["FOLIO URL"]),("Cliente",data["NOMBRE"]),("Modelo",data["MODELO"]),("Ingreso registrado",data["INGRESOS"]),("Monto capturado",amount),("Teléfono",data["CELULAR"]),("Correo",data["CORREO ELECTRONICO"]),("Fecha de generación",datetime.now().astimezone().strftime("%d/%m/%y"))]
-    y=155
-    for label,value in fields:
-        page.insert_text((48,y),label.upper(),fontsize=8,color=(.35,.35,.35))
-        page.insert_text((48,y+19),str(value)[:105],fontsize=11,color=(.08,.08,.08))
-        y+=65
-    page.insert_text((48,790),"Generado localmente para revisión y seguimiento interno.",fontsize=8,color=(.4,.4,.4))
-    doc.save(path); doc.close()
+def render_template(template, values):
+    # Admite {VARIABLE} y <VARIABLE>; conserva literalmente **, __ y el resto del texto.
+    def replace(match):
+        key = match.group(1) or match.group(2)
+        return str(values.get(key, match.group(0)))
+    return re.sub(r"\\{([A-Z0-9_]+)\\}|<([A-Z0-9_]+)>", replace, template)
 
-class Safe(dict):
-    def __missing__(self,key): return "{"+key+"}"
+def build_internal_pdf(path, data, amount):
+    try:
+        import fitz
+    except ImportError as exc:
+        raise RuntimeError("Falta PyMuPDF. Instálalo con: python3 -m pip install --user pymupdf") from exc
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    blue = (0.05, 0.19, 0.36)
+    page.insert_text((46, 52), "RESUMEN INTERNO DE REGISTRO", fontsize=17, color=blue)
+    page.draw_line((46, 66), (549, 66), color=blue, width=1.2)
+    page.insert_textbox((46, 82, 549, 116), "DOCUMENTO INTERNO — NO ES UNA AUTORIZACIÓN BANCARIA NI UNA INSTRUCCIÓN DE PAGO.", fontsize=9, color=(0.55, 0.12, 0.12))
+    fields = [
+        ("Folio de referencia", data["FOLIO URL"]),
+        ("Nombre", data["NOMBRE"]),
+        ("Modelo registrado", data["MODELO"].title()),
+        ("Ingreso registrado", data["INGRESOS"]),
+        ("Monto capturado manualmente", amount),
+        ("Teléfono", data["CELULAR"]),
+        ("Correo electrónico", data["CORREO ELECTRONICO"]),
+        ("Fecha de generación", datetime.now().astimezone().strftime("%d/%m/%y")),
+    ]
+    y = 150
+    for label, value in fields:
+        page.insert_text((46, y), label.upper(), fontsize=8, color=(0.35, 0.35, 0.35))
+        page.insert_textbox((46, y + 6, 549, y + 34), str(value)[:180], fontsize=11, color=(0.08, 0.08, 0.08))
+        y += 68
+    page.insert_text((46, 800), "Generado localmente para revisión y seguimiento interno.", fontsize=8, color=(0.4, 0.4, 0.4))
+    doc.save(path)
+    doc.close()
 
 class App(tk.Tk):
     def __init__(self):
-        super().__init__(); self.title("Gestor de registros · Documentos internos")
-        self.geometry("900x760"); self.minsize(720,620); self.data=None; self.result_text=""
-        self.build()
-    def build(self):
-        style=ttk.Style(self)
-        try: style.theme_use("clam")
-        except tk.TclError: pass
-        root=ttk.Frame(self,padding=16); root.pack(fill="both",expand=True)
-        ttk.Label(root,text="Gestor de registros",font=("TkDefaultFont",19,"bold")).pack(anchor="w")
-        ttk.Label(root,text="Procesamiento local de datos y generación de resumen interno",foreground="#666").pack(anchor="w",pady=(2,12))
-        ttk.Label(root,text="01 · Datos de Excel").pack(anchor="w")
-        self.input=tk.Text(root,height=11,wrap="none",font=("TkFixedFont",9),undo=True)
-        self.input.pack(fill="both",expand=True,pady=(5,10))
-        bar=ttk.Frame(root); bar.pack(fill="x")
-        ttk.Label(bar,text="02 · Monto (MXN)").pack(side="left")
-        self.amount=ttk.Entry(bar,width=20); self.amount.pack(side="left",padx=10)
-        ttk.Button(bar,text="Procesar y previsualizar",command=self.process).pack(side="right")
-        ttk.Separator(root).pack(fill="x",pady=12)
-        ttk.Label(root,text="03 · Vista previa del mensaje").pack(anchor="w")
-        self.preview=tk.Text(root,height=8,wrap="word",font=("TkDefaultFont",10))
-        self.preview.pack(fill="both",expand=True,pady=5)
-        actions=ttk.Frame(root); actions.pack(fill="x")
-        ttk.Button(actions,text="Copiar mensaje",command=self.copy_message).pack(side="left")
-        ttk.Button(actions,text="Copiar teléfono",command=self.copy_phone).pack(side="left",padx=8)
-        ttk.Button(actions,text="Generar PDF interno",command=self.generate).pack(side="right")
-        self.status=ttk.Label(root,text="Listo. Los datos se procesan localmente.",foreground="#555"); self.status.pack(anchor="w",pady=(12,0))
-        self.path_label=ttk.Label(root,text="",foreground="#245a87"); self.path_label.pack(anchor="w")
-        self.bind("<Control-Return>",lambda e:self.process())
+        super().__init__()
+        self.title("Gestor de registros · uso interno")
+        self.geometry("900x760")
+        self.minsize(700, 600)
+        self.data = None
+        self.message = ""
+        self._ui()
+
+    def _ui(self):
+        root = ttk.Frame(self, padding=16)
+        root.pack(fill="both", expand=True)
+        ttk.Label(root, text="Gestor de registros", font=("TkDefaultFont", 19, "bold")).pack(anchor="w")
+        ttk.Label(root, text="Procesamiento local · pega una fila de Excel con o sin encabezados").pack(anchor="w", pady=(2, 10))
+        ttk.Label(root, text="Datos de Excel (tabulaciones entre columnas)").pack(anchor="w")
+        self.source = tk.Text(root, height=11, wrap="none", undo=True)
+        self.source.pack(fill="both", expand=True, pady=5)
+        line = ttk.Frame(root)
+        line.pack(fill="x", pady=5)
+        ttk.Label(line, text="Monto manual (MXN):").pack(side="left")
+        self.amount = ttk.Entry(line, width=20)
+        self.amount.pack(side="left", padx=8)
+        ttk.Button(line, text="Procesar y previsualizar", command=self.process).pack(side="right")
+        ttk.Separator(root).pack(fill="x", pady=10)
+        ttk.Label(root, text="Vista previa del mensaje (los marcadores ** y __ se conservan)").pack(anchor="w")
+        self.preview = tk.Text(root, height=9, wrap="word")
+        self.preview.pack(fill="both", expand=True, pady=5)
+        buttons = ttk.Frame(root)
+        buttons.pack(fill="x")
+        ttk.Button(buttons, text="Copiar mensaje", command=self.copy_message).pack(side="left")
+        ttk.Button(buttons, text="Copiar teléfono", command=self.copy_phone).pack(side="left", padx=8)
+        ttk.Button(buttons, text="Generar PDF interno", command=self.generate).pack(side="right")
+        ttk.Button(buttons, text="Abrir carpeta orders", command=self.open_orders).pack(side="right", padx=8)
+        self.status = ttk.Label(root, text="Listo. Los datos se procesan localmente.")
+        self.status.pack(anchor="w", pady=(10, 0))
+        self.bind("<Control-Return>", lambda _e: self.process())
+        self.bind("<Control-v>", lambda _e: None)
+
     def process(self):
         try:
-            data=parse_row(self.input.get("1.0","end").strip())
-            amount=money(self.amount.get()); data["MODELO"]=data["MODELO"].strip().title()
-            template=TEMPLATE.read_text(encoding="utf-8") if TEMPLATE.exists() else "Hola {PRIMER_NOMBRE}.\n\nRegistro procesado para revisión interna.\nModelo: {MODELO}\nIngreso: {INGRESOS}\nFolio: {FOLIO}\nMonto: {MONTO}\n"
-            values={"PRIMER_NOMBRE":data["NOMBRE"].split()[0].title(),"MODELO":data["MODELO"],"INGRESOS":data["INGRESOS"],"FOLIO":data["FOLIO URL"],"MONTO":amount,"TELEFONO":data["CELULAR"],"CORREO_ELECTRONICO":data["CORREO ELECTRONICO"]}
-            self.result_text=template.format_map(Safe(values)); self.data=data
-            self.preview.delete("1.0","end"); self.preview.insert("1.0",self.result_text)
-            self.status.config(text="Datos válidos. Revisa la vista previa antes de generar el PDF.")
-        except Exception as e: messagebox.showerror("No se pudo procesar",str(e))
-    def copy_message(self):
-        if not self.result_text: return messagebox.showwarning("Sin resultado","Primero procesa los datos.")
-        self.clipboard_clear(); self.clipboard_append(self.result_text); self.status.config(text="Mensaje copiado.")
-    def copy_phone(self):
-        if not self.data: return messagebox.showwarning("Sin datos","Primero procesa los datos.")
-        self.clipboard_clear(); self.clipboard_append(self.data["CELULAR"]); self.status.config(text="Teléfono copiado.")
-    def generate(self):
-        if not self.data: return messagebox.showwarning("Sin datos","Primero procesa los datos.")
-        ORDERS.mkdir(exist_ok=True); target=ORDERS/("resumen-interno-"+self.data["FOLIO URL"]+".pdf")
-        if target.exists() and not messagebox.askyesno("Confirmar reemplazo",f"Ya existe el archivo:\n{target}\n\n¿Deseas sobrescribirlo?"): return
-        try:
-            make_pdf(target,self.data,money(self.amount.get()))
-            self.path_label.config(text=str(target)); self.status.config(text="PDF interno generado correctamente.")
-            if messagebox.askyesno("PDF generado",f"Documento guardado en:\n{target}\n\n¿Abrir carpeta?"): subprocess.Popen(["xdg-open",str(ORDERS)])
-        except Exception as e: messagebox.showerror("Error al generar PDF",str(e))
+            data = parse_excel(self.source.get("1.0", "end-1c"))
+            amount = format_money(self.amount.get())
+            data["MODELO"] = data["MODELO"].title()
+            values = {
+                "PRIMER_NOMBRE": data["NOMBRE"].split()[0].title(),
+                "NOMBRE": data["NOMBRE"], "MODELO": data["MODELO"],
+                "INGRESOS": data["INGRESOS"], "FOLIO": data["FOLIO URL"],
+                "FOLIO_URL": data["FOLIO URL"], "MONTO": amount,
+                "TELEFONO": data["CELULAR"], "CELULAR": data["CELULAR"],
+                "CORREO_ELECTRONICO": data["CORREO ELECTRONICO"],
+                "FECHA": datetime.now().astimezone().strftime("%d/%m/%y"),
+            }
+            template = TEMPLATE.read_text(encoding="utf-8") if TEMPLATE.exists() else "Hola **{PRIMER_NOMBRE}**.\\n\\nModelo: **{MODELO}**\\nFolio interno: **{FOLIO}**\\n"
+            self.message = render_template(template, values)
+            self.data = data
+            self.preview.delete("1.0", "end")
+            self.preview.insert("1.0", self.message)
+            self.status.config(text="Validación correcta. Revisa el mensaje antes de copiar o generar el PDF.")
+        except Exception as exc:
+            logging.error("Error de procesamiento: %s", type(exc).__name__)
+            messagebox.showerror("No se pudo procesar", str(exc))
 
-if __name__=="__main__": App().mainloop()
+    def copy_message(self):
+        if not self.message:
+            messagebox.showwarning("Sin resultado", "Primero procesa los datos.")
+            return
+        self.clipboard_clear()
+        self.clipboard_append(self.message)
+        self.status.config(text="Mensaje copiado al portapapeles.")
+
+    def copy_phone(self):
+        if not self.data:
+            messagebox.showwarning("Sin datos", "Primero procesa los datos.")
+            return
+        self.clipboard_clear()
+        self.clipboard_append(self.data["CELULAR"])
+        self.status.config(text="Teléfono copiado al portapapeles.")
+
+    def generate(self):
+        if not self.data:
+            messagebox.showwarning("Sin datos", "Primero procesa los datos.")
+            return
+        try:
+            amount = format_money(self.amount.get())
+            ORDERS.mkdir(parents=True, exist_ok=True)
+            target = ORDERS / f"resumen-interno-{self.data['FOLIO URL']}.pdf"
+            if target.exists() and not messagebox.askyesno("Confirmar reemplazo", f"El archivo ya existe:\\n{target}\\n\\n¿Deseas sobrescribirlo?"):
+                return
+            build_internal_pdf(target, self.data, amount)
+            self.status.config(text=f"PDF interno generado: {target.name}")
+            if messagebox.askyesno("PDF generado", "¿Abrir la carpeta orders?"):
+                self.open_orders()
+        except Exception as exc:
+            logging.error("Error al generar PDF: %s", type(exc).__name__)
+            messagebox.showerror("Error al generar PDF", str(exc))
+
+    def open_orders(self):
+        ORDERS.mkdir(parents=True, exist_ok=True)
+        try:
+            subprocess.Popen(["xdg-open", str(ORDERS)])
+        except Exception as exc:
+            logging.error("Error al abrir carpeta: %s", type(exc).__name__)
+            messagebox.showerror("No se pudo abrir", str(exc))
+
+if __name__ == "__main__":
+    App().mainloop()

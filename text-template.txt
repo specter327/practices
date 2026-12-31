@@ -2,7 +2,7 @@ Hola {PRIMER_NOMBRE}:
 
 Se registró la siguiente información para seguimiento interno.
 
-Folio de referencia: **{FOLIO}**
+Folio de referencia: *{FOLIO}*
 Producto: {PRODUCTO}
 Modelo: {MODELO}
 Referencia: {REFERENCIA}

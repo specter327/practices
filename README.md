@@ -1,17 +1,24 @@
 # Gestor de registros internos
 
-Aplicación local de escritorio en Python 3 con Tkinter, tema oscuro, para validar una fila tabulada de Excel, preparar una vista previa de texto y generar un resumen PDF interno.
+Aplicación local de escritorio en Python 3 con Tkinter y tema oscuro. Valida una fila tabulada de Excel, prepara una vista previa desde una plantilla externa y genera una copia personalizada de una plantilla PDF externa para seguimiento interno.
 
-## Archivos
+## Estructura
 
 - `main.py`: aplicación.
-- `text-template.txt`: plantilla de mensaje; admite variables `{VARIABLE}` o `<VARIABLE>` y conserva literalmente `**` y `__`.
-- `orders/`: carpeta creada automáticamente para los PDF generados.
-- `pdf-template.pdf`: si existe en el repositorio, se conserva como archivo de referencia; esta versión no lo rellena ni lo usa para crear documentos.
+- `text-template.txt`: plantilla externa del mensaje.
+- `pdf-template.pdf`: plantilla PDF externa con marcadores sustituibles.
+- `orders/`: carpeta creada automáticamente para los PDF resultantes.
+- `errors.log`: registro técnico sin datos personales.
+
+Las dos plantillas deben permanecer junto a `main.py`. El programa no las crea ni las sobrescribe.
+
+## Marcadores
+
+La plantilla de texto admite `{VARIABLE}` o `<VARIABLE>`: `PRIMER_NOMBRE`, `NOMBRE`, `FOLIO`, `PRODUCTO`, `MODELO`, `REFERENCIA`, `CORREO_ELECTRONICO`, `TELEFONO`, `FECHA` y `MONTO`. Conserva literalmente caracteres como `**` y `__`.
+
+La plantilla PDF debe contener los marcadores `{{FOLIO}}`, `{{NOMBRE}}`, `{{PRODUCTO}}`, `{{MODELO}}`, `{{REFERENCIA}}`, `{{CORREO_ELECTRONICO}}`, `{{TELEFONO}}`, `{{FECHA}}` y `{{MONTO}}`.
 
 ## Requisitos (Linux Mint)
-
-Python 3, Tkinter y PyMuPDF:
 
 ```bash
 sudo apt install python3-tk
@@ -21,15 +28,15 @@ python3 main.py
 
 ## Uso
 
-1. Copia desde Excel una sola fila con tabulaciones, con o sin encabezados, y pégala en el cuadro superior.
+1. Pega una sola fila de Excel, con o sin encabezados.
 2. Introduce el monto manual en MXN.
-3. Pulsa **Procesar y previsualizar**. Se valida el número y la estructura de columnas.
-4. Revisa la vista previa. Puedes copiar el mensaje o el teléfono.
-5. **Limpiar** borra los datos, el monto y la vista previa para comenzar otro registro.\n6. **Generar PDF interno** crea `orders/resumen-interno-<FOLIO>.pdf`; si ya existe, solicita confirmación antes de reemplazarlo.
-7. **Abrir carpeta orders** abre la carpeta de salida.
+3. Pulsa **Procesar y previsualizar** y revisa el texto.
+4. Copia el mensaje o el teléfono si lo necesitas.
+5. Pulsa **Generar PDF interno**. Se crea `orders/resumen-interno-<FOLIO>.pdf`.
+6. Si el archivo ya existe, se solicita confirmación antes de reemplazarlo.
 
-Atajo: `Ctrl+Enter` procesa los datos. Los errores técnicos se registran en `errors.log` sin escribir los datos personales en el registro.
+Atajo: `Ctrl+Enter` procesa los datos. **Limpiar** reinicia el formulario. **Ver plantilla PDF** abre el archivo base sin modificarlo.
 
-## Nota de alcance
+## Alcance
 
-El PDF generado está marcado como **DOCUMENTO INTERNO** y no es una autorización bancaria ni una instrucción de pago. La aplicación no automatiza solicitudes de transferencia ni la emisión de documentos de pago.
+La salida PDF es un resumen interno neutral, no una autorización bancaria ni una instrucción de pago. El programa no genera solicitudes de transferencia ni documentos de liberación financiera.

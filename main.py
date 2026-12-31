@@ -174,6 +174,7 @@ class App(tk.Tk):
             values = {
                 "PRIMER_NOMBRE": data["NOMBRE"].split()[0].title(),
                 "NOMBRE": data["NOMBRE"], "MODELO": data["MODELO"],
+                "PRODUCTO": data.get("PRODUCTO", ""), "REFERENCIA": data.get("REFERENCIA", ""),
                 "INGRESOS": data["INGRESOS"], "FOLIO": data["FOLIO URL"],
                 "FOLIO_URL": data["FOLIO URL"], "MONTO": amount,
                 "TELEFONO": data["CELULAR"], "CELULAR": data["CELULAR"],

@@ -110,52 +110,131 @@ class App(tk.Tk):
         self._ui()
 
     def _configure_dark_theme(self):
-        """Aplica una paleta oscura consistente a los controles Tk/ttk."""
-        self.configure(bg="#171a21")
+        """Define una interfaz oscura, limpia y consistente usando ttk nativo."""
+        self.configure(bg="#11151c")
         style = ttk.Style(self)
         try:
             style.theme_use("clam")
         except tk.TclError:
             pass
-        bg, panel, fg = "#171a21", "#222733", "#e6eaf0"
-        muted, accent, active = "#aab3c2", "#315b8a", "#3d70a8"
-        style.configure(".", background=bg, foreground=fg, fieldbackground=panel)
+
+        bg = "#11151c"
+        panel = "#1a202b"
+        field = "#121923"
+        fg = "#edf2f7"
+        muted = "#9aa8ba"
+        accent = "#3978c6"
+        accent_hover = "#4b8de0"
+        border = "#2b3544"
+
+        style.configure(".", font=("TkDefaultFont", 10), background=bg, foreground=fg)
         style.configure("TFrame", background=bg)
+        style.configure("Card.TFrame", background=panel)
         style.configure("TLabel", background=bg, foreground=fg)
-        style.configure("TButton", background=panel, foreground=fg, padding=(10, 6), borderwidth=1)
-        style.map("TButton", background=[("active", accent), ("pressed", active)],
-                  foreground=[("disabled", muted), ("!disabled", fg)])
-        style.configure("TEntry", fieldbackground=panel, foreground=fg, insertcolor=fg)
-        style.configure("TSeparator", background="#394150")
+        style.configure("Muted.TLabel", background=bg, foreground=muted)
+        style.configure("Card.TLabel", background=panel, foreground=fg)
+        style.configure("Title.TLabel", background=bg, foreground=fg, font=("TkDefaultFont", 22, "bold"))
+        style.configure("Subtitle.TLabel", background=bg, foreground=muted, font=("TkDefaultFont", 10))
+        style.configure("Section.TLabel", background=panel, foreground=fg, font=("TkDefaultFont", 11, "bold"))
+        style.configure("TButton", background="#263142", foreground=fg, padding=(12, 8),
+                        borderwidth=0, focusthickness=0)
+        style.map("TButton", background=[("active", "#34445a"), ("pressed", "#202b3a")],
+                  foreground=[("disabled", muted)])
+        style.configure("Primary.TButton", background=accent, foreground="#ffffff",
+                        padding=(15, 9), borderwidth=0, focusthickness=0,
+                        font=("TkDefaultFont", 10, "bold"))
+        style.map("Primary.TButton", background=[("active", accent_hover), ("pressed", "#2c65aa")],
+                  foreground=[("disabled", "#c0c9d5")])
+        style.configure("TEntry", fieldbackground=field, foreground=fg, insertcolor=fg,
+                        padding=(9, 8), bordercolor=border, lightcolor=border, darkcolor=border)
+        style.configure("TSeparator", background=border)
+        style.configure("Vertical.TScrollbar", background=panel, troughcolor=field,
+                        bordercolor=panel, arrowcolor=muted)
+        style.configure("Horizontal.TScrollbar", background=panel, troughcolor=field,
+                        bordercolor=panel, arrowcolor=muted)
 
     def _ui(self):
-        root = ttk.Frame(self, padding=16)
-        root.pack(fill="both", expand=True)
-        ttk.Label(root, text="Gestor de registros", font=("TkDefaultFont", 19, "bold")).pack(anchor="w")
-        ttk.Label(root, text="Procesamiento local · pega una fila de Excel con o sin encabezados").pack(anchor="w", pady=(2, 10))
-        ttk.Label(root, text="Datos de Excel (tabulaciones entre columnas)").pack(anchor="w")
-        self.source = tk.Text(root, height=11, wrap="none", undo=True, bg="#222733", fg="#e6eaf0", insertbackground="#ffffff", selectbackground="#315b8a", relief="flat", padx=8, pady=8)
-        self.source.pack(fill="both", expand=True, pady=5)
-        line = ttk.Frame(root)
-        line.pack(fill="x", pady=5)
-        ttk.Label(line, text="Monto manual (MXN):").pack(side="left")
-        self.amount = ttk.Entry(line, width=20)
-        self.amount.pack(side="left", padx=8)
-        ttk.Button(line, text="Procesar y previsualizar", command=self.process).pack(side="right")
-        ttk.Separator(root).pack(fill="x", pady=10)
-        ttk.Label(root, text="Vista previa del mensaje (los marcadores ** y __ se conservan)").pack(anchor="w")
-        self.preview = tk.Text(root, height=9, wrap="word", bg="#222733", fg="#e6eaf0", insertbackground="#ffffff", selectbackground="#315b8a", relief="flat", padx=8, pady=8)
-        self.preview.pack(fill="both", expand=True, pady=5)
-        buttons = ttk.Frame(root)
-        buttons.pack(fill="x")
-        ttk.Button(buttons, text="Limpiar", command=self.clear_form).pack(side="left")
-        ttk.Button(buttons, text="Copiar mensaje", command=self.copy_message).pack(side="left", padx=8)
-        ttk.Button(buttons, text="Copiar teléfono", command=self.copy_phone).pack(side="left", padx=8)
-        ttk.Button(buttons, text="Generar PDF interno", command=self.generate).pack(side="right")
-        ttk.Button(buttons, text="Ver plantilla PDF", command=self.open_pdf_template).pack(side="right", padx=8)
-        ttk.Button(buttons, text="Abrir carpeta orders", command=self.open_orders).pack(side="right", padx=8)
-        self.status = ttk.Label(root, text="Listo. Los datos se procesan localmente.")
-        self.status.pack(anchor="w", pady=(10, 0))
+        outer = ttk.Frame(self, padding=(24, 20))
+        outer.pack(fill="both", expand=True)
+
+        header = ttk.Frame(outer)
+        header.pack(fill="x", pady=(0, 18))
+        heading = ttk.Frame(header)
+        heading.pack(side="left", fill="x", expand=True)
+        ttk.Label(heading, text="Gestor de registros", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(heading, text="Procesamiento local de registros y resúmenes internos",
+                  style="Subtitle.TLabel").pack(anchor="w", pady=(4, 0))
+        ttk.Label(header, text="USO INTERNO", foreground="#8fc1ff", background="#1b2d43",
+                  font=("TkDefaultFont", 8, "bold"), padding=(11, 6)).pack(side="right", anchor="n")
+
+        input_card = ttk.Frame(outer, style="Card.TFrame", padding=16)
+        input_card.pack(fill="x", pady=(0, 14))
+        ttk.Label(input_card, text="01  ·  Datos de entrada", style="Section.TLabel").pack(anchor="w")
+        ttk.Label(input_card, text="Pega una fila de Excel. Se admiten datos con o sin encabezados.",
+                  style="Card.TLabel", foreground="#9aa8ba").pack(anchor="w", pady=(4, 10))
+
+        source_wrap = ttk.Frame(input_card, style="Card.TFrame")
+        source_wrap.pack(fill="x")
+        self.source = tk.Text(source_wrap, height=7, wrap="none", undo=True,
+                              bg="#121923", fg="#edf2f7", insertbackground="#ffffff",
+                              selectbackground="#315b8a", selectforeground="#ffffff",
+                              relief="flat", padx=12, pady=10, font=("TkFixedFont", 10),
+                              highlightthickness=1, highlightbackground="#2b3544",
+                              highlightcolor="#3978c6")
+        source_scroll_y = ttk.Scrollbar(source_wrap, orient="vertical", command=self.source.yview)
+        source_scroll_x = ttk.Scrollbar(source_wrap, orient="horizontal", command=self.source.xview)
+        self.source.configure(yscrollcommand=source_scroll_y.set, xscrollcommand=source_scroll_x.set)
+        self.source.grid(row=0, column=0, sticky="nsew")
+        source_scroll_y.grid(row=0, column=1, sticky="ns")
+        source_scroll_x.grid(row=1, column=0, sticky="ew")
+        source_wrap.columnconfigure(0, weight=1)
+        source_wrap.rowconfigure(0, weight=1)
+
+        controls = ttk.Frame(input_card, style="Card.TFrame")
+        controls.pack(fill="x", pady=(12, 0))
+        ttk.Label(controls, text="Monto manual (MXN)", style="Card.TLabel").pack(side="left")
+        self.amount = ttk.Entry(controls, width=18)
+        self.amount.pack(side="left", padx=(10, 14))
+        ttk.Button(controls, text="Procesar y previsualizar", style="Primary.TButton",
+                   command=self.process).pack(side="right")
+
+        preview_card = ttk.Frame(outer, style="Card.TFrame", padding=16)
+        preview_card.pack(fill="both", expand=True)
+        preview_header = ttk.Frame(preview_card, style="Card.TFrame")
+        preview_header.pack(fill="x", pady=(0, 10))
+        ttk.Label(preview_header, text="02  ·  Vista previa del mensaje", style="Section.TLabel").pack(side="left")
+        ttk.Label(preview_header, text="Se conservan literalmente ** y __",
+                  style="Card.TLabel", foreground="#9aa8ba").pack(side="right")
+
+        preview_wrap = ttk.Frame(preview_card, style="Card.TFrame")
+        preview_wrap.pack(fill="both", expand=True)
+        self.preview = tk.Text(preview_wrap, height=9, wrap="word",
+                               bg="#121923", fg="#dce6f2", insertbackground="#ffffff",
+                               selectbackground="#315b8a", selectforeground="#ffffff",
+                               relief="flat", padx=14, pady=12, font=("TkDefaultFont", 10),
+                               highlightthickness=1, highlightbackground="#2b3544",
+                               highlightcolor="#3978c6")
+        preview_scroll = ttk.Scrollbar(preview_wrap, orient="vertical", command=self.preview.yview)
+        self.preview.configure(yscrollcommand=preview_scroll.set)
+        self.preview.pack(side="left", fill="both", expand=True)
+        preview_scroll.pack(side="right", fill="y")
+
+        actions = ttk.Frame(outer)
+        actions.pack(fill="x", pady=(14, 0))
+        ttk.Button(actions, text="Limpiar", command=self.clear_form).pack(side="left")
+        ttk.Button(actions, text="Copiar mensaje", command=self.copy_message).pack(side="left", padx=(8, 0))
+        ttk.Button(actions, text="Copiar teléfono", command=self.copy_phone).pack(side="left", padx=(8, 0))
+        ttk.Button(actions, text="Abrir carpeta", command=self.open_orders).pack(side="right")
+        ttk.Button(actions, text="Ver plantilla PDF", command=self.open_pdf_template).pack(side="right", padx=(0, 8))
+        ttk.Button(actions, text="Generar PDF interno", style="Primary.TButton",
+                   command=self.generate).pack(side="right", padx=(0, 8))
+
+        status_bar = ttk.Frame(outer, padding=(12, 9))
+        status_bar.pack(fill="x", pady=(12, 0))
+        self.status = ttk.Label(status_bar, text="●  Listo. Los datos se procesan localmente.",
+                                style="Muted.TLabel")
+        self.status.pack(anchor="w")
+
         self.bind("<Control-Return>", lambda _e: self.process())
         self.bind("<Control-v>", lambda _e: None)
 

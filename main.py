@@ -102,8 +102,9 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Gestor de registros · uso interno")
-        self.geometry("940x780")
-        self.minsize(720, 620)
+        self.geometry("1000x820")
+        self.minsize(760, 680)
+        self.resizable(True, True)
         self.data = None
         self.message = ""
         self._configure_dark_theme()
@@ -217,15 +218,25 @@ class App(tk.Tk):
         self.preview.pack(side="left", fill="both", expand=True)
         preview_scroll.pack(side="right", fill="y")
 
+        # Acciones en una cuadrícula de dos filas: evita que los botones
+        # se recorten cuando la ventana se reduce o el texto ocupa más espacio.
         actions = ttk.Frame(outer)
         actions.pack(fill="x", pady=(14, 0))
-        ttk.Button(actions, text="Limpiar", command=self.clear_form).pack(side="left")
-        ttk.Button(actions, text="Copiar mensaje", command=self.copy_message).pack(side="left", padx=(8, 0))
-        ttk.Button(actions, text="Copiar número", command=self.copy_phone).pack(side="left", padx=(8, 0))
-        ttk.Button(actions, text="Abrir carpeta de órdenes", command=self.open_orders).pack(side="right")
-        ttk.Button(actions, text="Ver plantilla PDF", command=self.open_pdf_template).pack(side="right", padx=(0, 8))
-        ttk.Button(actions, text="Generar PDF", style="Primary.TButton",
-                   command=self.generate).pack(side="right", padx=(0, 8))
+        for column in range(3):
+            actions.columnconfigure(column, weight=1, uniform="action")
+        action_buttons = [
+            ("Limpiar", self.clear_form, "TButton"),
+            ("Copiar mensaje", self.copy_message, "TButton"),
+            ("Copiar número", self.copy_phone, "TButton"),
+            ("Generar PDF", self.generate, "Primary.TButton"),
+            ("Ver plantilla PDF", self.open_pdf_template, "TButton"),
+            ("Abrir carpeta de órdenes", self.open_orders, "TButton"),
+        ]
+        for index, (label, callback, style_name) in enumerate(action_buttons):
+            button = ttk.Button(actions, text=label, command=callback, style=style_name)
+            button.grid(row=index // 3, column=index % 3, sticky="ew",
+                        padx=(0 if index % 3 == 0 else 5, 0 if index % 3 == 2 else 5),
+                        pady=(0, 6))
 
         status_bar = ttk.Frame(outer, padding=(12, 9))
         status_bar.pack(fill="x", pady=(12, 0))
@@ -296,7 +307,7 @@ class App(tk.Tk):
             amount = format_money(self.amount.get())
             ORDERS.mkdir(parents=True, exist_ok=True)
             target = ORDERS / f"resumen-interno-{self.data['FOLIO URL']}.pdf"
-            if target.exists() and not messagebox.askyesno("Confirmar reemplazo", f"El archivo ya existe:\\n{target}\\n\\n¿Deseas sobrescribirlo?"):
+            if target.exists() and not messagebox.askyesno("Confirmar reemplazo", f"El archivo ya existe:\n{target}\n\n¿Deseas sobrescribirlo?"):
                 return
             build_internal_pdf(target, self.data, amount)
             self.status.config(text=f"PDF interno generado: {target.name}")

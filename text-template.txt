@@ -1,9 +1,9 @@
-Hola **{PRIMER_NOMBRE}**.
+¡Hola <PRIMER_NOMBRE>!
 
-Tu registro **{FOLIO}** se encuentra disponible para revisión interna.
+Tu tarjeta de crédito AMEX <TIPO_TARJETA> *garantizada* por <INGRESO_MENSUAL_APROX> ya esta autorizada.
 
-Modelo registrado: **{MODELO}**
-Ingreso registrado: **{INGRESOS}**
-Monto capturado manualmente: **{MONTO}**
+Genera el seguimiento y entrega realizando el pago de tu *Orden de Liberación* con *folio*:
 
-Este mensaje es informativo y no constituye una autorización bancaria, una oferta de crédito ni una instrucción de pago.
+*\<FOLIO>*
+
+_Recibirás tu comprobante de seguimiento a tu correo electrónico: <CORREO_ELECTRONICO>, una vez confirmado tu pago._

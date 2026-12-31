@@ -1,0 +1,10 @@
+Hola {PRIMER_NOMBRE}.
+
+Tu registro fue procesado para revisión interna.
+
+Modelo: {MODELO}
+Ingreso registrado: {INGRESOS}
+Folio de referencia: {FOLIO}
+Monto capturado: {MONTO}
+
+Este mensaje es informativo y no constituye una autorización bancaria ni una instrucción de pago.

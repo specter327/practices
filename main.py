@@ -68,7 +68,7 @@ def render_template(template, values):
 def build_internal_pdf(path, data, amount):
     """Rellena la plantilla PDF externa y guarda una copia independiente."""
     try:
-        import fitz
+        import pymupdf as fitz
     except ImportError as exc:
         raise RuntimeError("Falta PyMuPDF. Instálalo con: python3 -m pip install --user pymupdf") from exc
     if not PDF_TEMPLATE.is_file():

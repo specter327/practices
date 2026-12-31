@@ -10,16 +10,16 @@
 <body>
   <main class="shell">
     <header class="topbar">
-      <div class="brand"><div class="brand-mark">GR</div><div><p class="eyebrow">HERRAMIENTA LOCAL</p><h1>Gestor de registros</h1><p class="subhead">Procesamiento y seguimiento interno</p></div></div>
+      <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="11" y="7" width="25" height="31" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M17 16h13M17 22h13M17 28h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M29 34h8a3 3 0 0 0 3-3V13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><p class="eyebrow">HERRAMIENTA LOCAL</p><h1>Gestor de registros</h1><p class="subhead">Procesamiento y seguimiento interno</p></div></div>
       <div class="local-pill"><span></span> SOLO EN ESTE EQUIPO</div>
     </header>
 
     <section class="workspace">
       <section class="panel input-panel">
-        <div class="section-heading"><div><p class="step">01 / ENTRADA</p><h2>Datos del registro</h2><p class="helper">Pega una fila copiada desde Excel. Se admiten filas con o sin encabezados.</p></div><div class="section-icon">↳</div></div>
+        <div class="section-heading"><div><p class="step">01 / ENTRADA</p><h2>Datos del registro</h2><p class="helper">Pega una fila copiada desde Excel. Se admiten filas con o sin encabezados.</p></div><div class="section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5h16M7 4.5h10M7 10.5v8a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-8M10 14h4" /></svg></div></div>
         <label for="raw">Fila de Excel <span>21 columnas · separadas por tabuladores</span></label>
         <textarea id="raw" class="raw-input" spellcheck="false" placeholder="Pega aquí la fila completa de Excel…"></textarea>
-        <div class="input-footer"><div class="amount-field"><label for="amount">Monto manual <span>MXN</span></label><div class="amount-wrap"><span>$</span><input id="amount" type="text" inputmode="decimal" placeholder="1,250.00"></div></div><button id="process" class="btn btn-primary"><span>Procesar y previsualizar</span><b>→</b></button></div>
+        <div class="input-footer"><div class="amount-field"><label for="amount">Monto manual <span>MXN</span></label><div class="amount-wrap"><span>$</span><input id="amount" type="text" inputmode="decimal" placeholder="1,250.00"></div></div><button id="process" class="btn btn-primary"><span>Procesar y previsualizar</span><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
       </section>
 
       <section class="panel preview-panel">
@@ -28,11 +28,11 @@
         <label for="message">Mensaje generado</label>
         <textarea id="message" class="message-preview" readonly placeholder="El mensaje aparecerá aquí después de procesar los datos."></textarea>
         <div class="actions">
-          <div class="action-group"><p>PORTAPAPELES</p><div class="button-row"><button id="copy-message" class="btn btn-secondary" disabled>▣ Copiar mensaje</button><button id="copy-phone" class="btn btn-secondary" disabled>⌕ Copiar número</button></div></div>
-          <div class="action-group"><p>DOCUMENTOS</p><div class="button-row"><button id="preview-pdf" class="btn btn-secondary" disabled>◫ Vista previa PDF</button><button id="generate" class="btn btn-primary" disabled>↓ Generar PDF interno</button><button id="open-orders" class="btn btn-secondary">↗ Abrir órdenes</button></div></div>
-          <div class="action-group"><p>FORMULARIO</p><div class="button-row"><button id="clear" class="btn btn-quiet">Limpiar todo</button></div></div>
+          <div class="action-group"><p>PORTAPAPELES</p><div class="button-row"><button id="copy-message" class="btn btn-secondary" disabled><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></svg>Copiar mensaje</button><button id="copy-phone" class="btn btn-secondary" disabled><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h3l2 5-2 2a15 15 0 0 0 4 4l2-2 5 2v3a2 2 0 0 1-2 2C10 19 5 14 5 5a2 2 0 0 1 2-2Z"/></svg>Copiar número</button></div></div>
+          <div class="action-group"><p>DOCUMENTOS</p><div class="button-row"><button id="preview-pdf" class="btn btn-secondary" disabled><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>Vista previa PDF</button><button id="generate" class="btn btn-primary" disabled><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 19h14"/></svg>Generar PDF interno</button><button id="open-orders" class="btn btn-secondary"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 12h6m-3-3 3 3-3 3"/></svg>Abrir carpeta</button></div></div>
+          <div class="action-group"><p>FORMULARIO</p><div class="button-row"><button id="clear" class="btn btn-quiet"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>Limpiar todo</button></div></div>
         </div>
-        <div id="pdf-preview-wrap" class="pdf-preview-wrap" hidden><div class="pdf-preview-heading"><strong>Vista previa del PDF interno</strong><button id="close-pdf-preview" class="btn btn-quiet">Cerrar vista previa</button></div><iframe id="pdf-preview" title="Vista previa del PDF interno"></iframe></div>
+        <div id="pdf-preview-wrap" class="pdf-preview-wrap" hidden><div class="pdf-preview-heading"><strong>Vista previa del PDF interno</strong><button id="close-pdf-preview" class="btn btn-quiet"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>Cerrar vista previa</button></div><iframe id="pdf-preview" title="Vista previa del PDF interno"></iframe></div>
       </section>
     </section>
     <footer class="footer"><div id="status-dot" class="status-dot"></div><p id="status">Iniciando servicio local…</p><span id="template-status">Comprobando plantillas</span></footer>

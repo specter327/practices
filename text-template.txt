@@ -1,10 +1,9 @@
-Hola {PRIMER_NOMBRE}.
+Hola **{PRIMER_NOMBRE}**.
 
-Tu registro fue procesado para revisión interna.
+Tu registro **{FOLIO}** se encuentra disponible para revisión interna.
 
-Modelo: {MODELO}
-Ingreso registrado: {INGRESOS}
-Folio de referencia: {FOLIO}
-Monto capturado: {MONTO}
+Modelo registrado: **{MODELO}**
+Ingreso registrado: **{INGRESOS}**
+Monto capturado manualmente: **{MONTO}**
 
-Este mensaje es informativo y no constituye una autorización bancaria ni una instrucción de pago.
+Este mensaje es informativo y no constituye una autorización bancaria, una oferta de crédito ni una instrucción de pago.

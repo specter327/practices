@@ -10,6 +10,7 @@ from tkinter import ttk, messagebox
 BASE = Path(__file__).resolve().parent
 ORDERS = BASE / "orders"
 TEMPLATE = BASE / "text-template.txt"
+PDF_TEMPLATE = BASE / "pdf-template.pdf"
 LOG = BASE / "errors.log"
 COLUMNS = ["FECHA","FOLIO URL","TK","CENTRO","OPERADOR","NOMBRE","RFC","CELULAR","CORREO ELECTRONICO","URL COMPLETO","PRODUCTO","MODELO","REFERENCIA","INGRESOS","CP","TURNO","BASE","LINEA CRED","CRED-AUTO","CRED-HIP","NOTIFICACION ENVIADA"]
 logging.basicConfig(filename=LOG, level=logging.ERROR, format="%(asctime)s %(levelname)s %(message)s")
@@ -123,6 +124,7 @@ class App(tk.Tk):
         ttk.Button(buttons, text="Copiar mensaje", command=self.copy_message).pack(side="left")
         ttk.Button(buttons, text="Copiar teléfono", command=self.copy_phone).pack(side="left", padx=8)
         ttk.Button(buttons, text="Generar PDF interno", command=self.generate).pack(side="right")
+        ttk.Button(buttons, text="Ver plantilla PDF", command=self.open_pdf_template).pack(side="right", padx=8)
         ttk.Button(buttons, text="Abrir carpeta orders", command=self.open_orders).pack(side="right", padx=8)
         self.status = ttk.Label(root, text="Listo. Los datos se procesan localmente.")
         self.status.pack(anchor="w", pady=(10, 0))
@@ -186,6 +188,22 @@ class App(tk.Tk):
         except Exception as exc:
             logging.error("Error al generar PDF: %s", type(exc).__name__)
             messagebox.showerror("Error al generar PDF", str(exc))
+
+    def open_pdf_template(self):
+        """Abre la plantilla PDF original en modo de consulta, sin modificarla."""
+        if not PDF_TEMPLATE.is_file():
+            messagebox.showerror(
+                "Plantilla no encontrada",
+                f"No se encontró el archivo esperado:\n{PDF_TEMPLATE}\n\n"
+                "Coloca pdf-template.pdf junto a main.py."
+            )
+            return
+        try:
+            subprocess.Popen(["xdg-open", str(PDF_TEMPLATE)])
+            self.status.config(text="Plantilla PDF abierta en modo de consulta; el archivo original no se modifica.")
+        except Exception as exc:
+            logging.error("Error al abrir plantilla PDF: %s", type(exc).__name__)
+            messagebox.showerror("No se pudo abrir la plantilla", str(exc))
 
     def open_orders(self):
         ORDERS.mkdir(parents=True, exist_ok=True)

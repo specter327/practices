@@ -39,6 +39,8 @@ def parse_excel(raw):
         if len(rows[0]) != len(COLUMNS):
             raise ValueError(f"Se esperaban {len(COLUMNS)} columnas y se detectaron {len(rows[0])}.")
         data = dict(zip(COLUMNS, rows[0]))
+    # Normaliza el correo desde el ingreso para que todas las salidas usen minúsculas.
+    data["CORREO ELECTRONICO"] = data["CORREO ELECTRONICO"].strip().lower()
     required = ["FOLIO URL", "NOMBRE", "CELULAR", "CORREO ELECTRONICO", "MODELO", "INGRESOS"]
     missing = [c for c in required if not data.get(c, "").strip()]
     if missing:

@@ -1,9 +1,0 @@
-¡Hola <PRIMER_NOMBRE>!
-
-Tu tarjeta de crédito AMEX <TIPO_TARJETA> *garantizada* por <INGRESO_MENSUAL_APROX> ya esta autorizada.
-
-Genera el seguimiento y entrega realizando el pago de tu *Orden de Liberación* con *folio*:
-
-*\<FOLIO>*
-
-_Recibirás tu comprobante de seguimiento a tu correo electrónico: <CORREO_ELECTRONICO>, una vez confirmado tu pago._

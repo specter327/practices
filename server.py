@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -119,7 +119,7 @@ def prepare(raw: str, amount_raw: str) -> tuple[dict[str, str], str, str]:
     return data, amount, message
 
 
-def build_internal_pdf(path: Path, data: dict[str, str], amount: str) -> None:
+def build_internal_pdf(path: Path | None, data: dict[str, str], amount: str) -> bytes | None:
     try:
         import pymupdf as fitz
     except ImportError as exc:
@@ -149,7 +149,10 @@ def build_internal_pdf(path: Path, data: dict[str, str], amount: str) -> None:
                                  min(rect.x0 + 490, page.rect.width - 45), rect.y1 + 8)
                 page.insert_textbox(area, str(value), fontsize=10,
                                     fontname="helv", color=(0.08, 0.08, 0.08))
+        if path is None:
+            return doc.tobytes(garbage=4, deflate=True)
         doc.save(path, garbage=4, deflate=True)
+        return None
     finally:
         doc.close()
 
@@ -181,6 +184,20 @@ def process(payload: ProcessRequest):
     except Exception as exc:
         logging.error("Error de procesamiento: %s", type(exc).__name__)
         raise HTTPException(status_code=500, detail="No se pudo procesar el registro.") from exc
+
+
+@app.post("/api/preview-pdf")
+def preview_pdf(payload: ProcessRequest):
+    try:
+        data, amount, _ = prepare(payload.raw, payload.amount)
+        pdf_bytes = build_internal_pdf(None, data, amount)
+        return Response(content=pdf_bytes, media_type="application/pdf",
+                        headers={"Content-Disposition": "inline; filename=vista-previa-resumen-interno.pdf"})
+    except (ValueError, FileNotFoundError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logging.error("Error en vista previa PDF: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="No se pudo preparar la vista previa PDF.") from exc
 
 
 @app.post("/api/generate")

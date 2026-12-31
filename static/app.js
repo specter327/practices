@@ -32,6 +32,7 @@ function currentPayload() {
   return {raw: $("raw").value, amount: $("amount").value};
 }
 function enableActions(enabled) {
+  $("preview-pdf").disabled = !enabled;
   $("copy-message").disabled = !enabled;
   $("copy-phone").disabled = !enabled;
   $("generate").disabled = !enabled;
@@ -73,6 +74,27 @@ async function copyText(value, label) {
   }
   notify(label + " copiado.");
   setStatus(label + " copiado al portapapeles.");
+}
+let previewUrl = null;
+async function previewPdf() {
+  if (!lastResult) return;
+  try {
+    const response = await api("/api/preview-pdf", currentPayload());
+    const blob = await response.blob();
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(blob);
+    $("pdf-preview").src = previewUrl;
+    $("pdf-preview-wrap").hidden = false;
+    notify("Vista previa PDF preparada.");
+  } catch (error) {
+    notify(error.message, true);
+  }
+}
+function closePdfPreview() {
+  $("pdf-preview-wrap").hidden = true;
+  $("pdf-preview").removeAttribute("src");
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
 }
 async function generatePdf() {
   if (!lastResult) return;
@@ -125,6 +147,7 @@ function clearAll() {
   $("preview-state").textContent = "PENDIENTE";
   $("preview-state").classList.remove("ready");
   lastResult = null;
+  closePdfPreview();
   enableActions(false);
   setStatus("Formulario limpio. Los datos anteriores ya no están en la vista.");
 }
@@ -132,6 +155,8 @@ $("process").addEventListener("click", processRecord);
 $("copy-message").addEventListener("click", () => lastResult && copyText(lastResult.message, "Mensaje"));
 $("copy-phone").addEventListener("click", () => lastResult && copyText(lastResult.phone, "Número"));
 $("generate").addEventListener("click", generatePdf);
+$("preview-pdf").addEventListener("click", previewPdf);
+$("close-pdf-preview").addEventListener("click", closePdfPreview);
 $("open-orders").addEventListener("click", openOrders);
 $("clear").addEventListener("click", clearAll);
 document.addEventListener("keydown", (event) => {

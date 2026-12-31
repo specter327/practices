@@ -15,10 +15,10 @@ COLUMNS = ["FECHA","FOLIO URL","TK","CENTRO","OPERADOR","NOMBRE","RFC","CELULAR"
 logging.basicConfig(filename=LOG, level=logging.ERROR, format="%(asctime)s %(levelname)s %(message)s")
 
 def normalize(s):
-    return re.sub(r"\\s+", " ", s.strip()).upper()
+    return re.sub(r"\s+", " ", s.strip()).upper()
 
 def parse_excel(raw):
-    rows = [[v.strip() for v in line.split("\\t")] for line in raw.splitlines() if line.strip()]
+    rows = [[v.strip() for v in line.split("\t")] for line in raw.splitlines() if line.strip()]
     if not rows:
         raise ValueError("Pega una fila de Excel (con o sin encabezados).")
     header_index = next((i for i, row in enumerate(rows) if "FOLIO URL" in [normalize(x) for x in row]), None)
@@ -46,7 +46,7 @@ def parse_excel(raw):
 
 def format_money(raw):
     value = raw.strip().replace(",", "").replace("$", "").replace("MXN", "").strip()
-    if not re.fullmatch(r"\\d+(?:\\.\\d{1,2})?", value):
+    if not re.fullmatch(r"\d+(?:\.\d{1,2})?", value):
         raise ValueError("Introduce un monto numérico válido, por ejemplo 1250.00.")
     amount = float(value)
     if amount <= 0:
@@ -58,7 +58,7 @@ def render_template(template, values):
     def replace(match):
         key = match.group(1) or match.group(2)
         return str(values.get(key, match.group(0)))
-    return re.sub(r"\\{([A-Z0-9_]+)\\}|<([A-Z0-9_]+)>", replace, template)
+    return re.sub(r"\{([A-Z0-9_]+)\}|<([A-Z0-9_]+)>", replace, template)
 
 def build_internal_pdf(path, data, amount):
     try:

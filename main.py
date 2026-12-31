@@ -28,9 +28,11 @@ def parse_excel(raw):
         data_row = next((r for r in rows[header_index + 1:] if any(r)), None)
         if data_row is None:
             raise ValueError("Se detectaron encabezados, pero no hay una fila de datos debajo.")
-        if len(headers) != len(COLUMNS) or any(normalize(c) not in headers for c in COLUMNS):
-            raise ValueError("Los encabezados no coinciden con el esquema esperado. Verifica el orden y los nombres.")
-        data = {c: data_row[headers.index(normalize(c))] if headers.index(normalize(c)) < len(data_row) else "" for c in COLUMNS}
+        if len(headers) != len(COLUMNS) or len(set(headers)) != len(headers) or any(normalize(c) not in headers for c in COLUMNS):
+            raise ValueError("Los encabezados no coinciden con el esquema esperado, contienen duplicados o están incompletos.")
+        if len(data_row) != len(headers):
+            raise ValueError(f"La fila contiene {len(data_row)} columnas; los encabezados contienen {len(headers)}.")
+        data = {c: data_row[headers.index(normalize(c))] for c in COLUMNS}
     else:
         if len(rows) != 1:
             raise ValueError("Pega una sola fila sin encabezados.")
@@ -95,11 +97,31 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Gestor de registros · uso interno")
-        self.geometry("900x760")
-        self.minsize(700, 600)
+        self.geometry("940x780")
+        self.minsize(720, 620)
         self.data = None
         self.message = ""
+        self._configure_dark_theme()
         self._ui()
+
+    def _configure_dark_theme(self):
+        """Aplica una paleta oscura consistente a los controles Tk/ttk."""
+        self.configure(bg="#171a21")
+        style = ttk.Style(self)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        bg, panel, fg = "#171a21", "#222733", "#e6eaf0"
+        muted, accent, active = "#aab3c2", "#315b8a", "#3d70a8"
+        style.configure(".", background=bg, foreground=fg, fieldbackground=panel)
+        style.configure("TFrame", background=bg)
+        style.configure("TLabel", background=bg, foreground=fg)
+        style.configure("TButton", background=panel, foreground=fg, padding=(10, 6), borderwidth=1)
+        style.map("TButton", background=[("active", accent), ("pressed", active)],
+                  foreground=[("disabled", muted), ("!disabled", fg)])
+        style.configure("TEntry", fieldbackground=panel, foreground=fg, insertcolor=fg)
+        style.configure("TSeparator", background="#394150")
 
     def _ui(self):
         root = ttk.Frame(self, padding=16)
@@ -107,7 +129,7 @@ class App(tk.Tk):
         ttk.Label(root, text="Gestor de registros", font=("TkDefaultFont", 19, "bold")).pack(anchor="w")
         ttk.Label(root, text="Procesamiento local · pega una fila de Excel con o sin encabezados").pack(anchor="w", pady=(2, 10))
         ttk.Label(root, text="Datos de Excel (tabulaciones entre columnas)").pack(anchor="w")
-        self.source = tk.Text(root, height=11, wrap="none", undo=True)
+        self.source = tk.Text(root, height=11, wrap="none", undo=True, bg="#222733", fg="#e6eaf0", insertbackground="#ffffff", selectbackground="#315b8a", relief="flat", padx=8, pady=8)
         self.source.pack(fill="both", expand=True, pady=5)
         line = ttk.Frame(root)
         line.pack(fill="x", pady=5)
@@ -117,11 +139,12 @@ class App(tk.Tk):
         ttk.Button(line, text="Procesar y previsualizar", command=self.process).pack(side="right")
         ttk.Separator(root).pack(fill="x", pady=10)
         ttk.Label(root, text="Vista previa del mensaje (los marcadores ** y __ se conservan)").pack(anchor="w")
-        self.preview = tk.Text(root, height=9, wrap="word")
+        self.preview = tk.Text(root, height=9, wrap="word", bg="#222733", fg="#e6eaf0", insertbackground="#ffffff", selectbackground="#315b8a", relief="flat", padx=8, pady=8)
         self.preview.pack(fill="both", expand=True, pady=5)
         buttons = ttk.Frame(root)
         buttons.pack(fill="x")
-        ttk.Button(buttons, text="Copiar mensaje", command=self.copy_message).pack(side="left")
+        ttk.Button(buttons, text="Limpiar", command=self.clear_form).pack(side="left")
+        ttk.Button(buttons, text="Copiar mensaje", command=self.copy_message).pack(side="left", padx=8)
         ttk.Button(buttons, text="Copiar teléfono", command=self.copy_phone).pack(side="left", padx=8)
         ttk.Button(buttons, text="Generar PDF interno", command=self.generate).pack(side="right")
         ttk.Button(buttons, text="Ver plantilla PDF", command=self.open_pdf_template).pack(side="right", padx=8)
@@ -130,6 +153,15 @@ class App(tk.Tk):
         self.status.pack(anchor="w", pady=(10, 0))
         self.bind("<Control-Return>", lambda _e: self.process())
         self.bind("<Control-v>", lambda _e: None)
+
+    def clear_form(self):
+        """Limpia los datos visibles y descarta el resultado procesado."""
+        self.source.delete("1.0", "end")
+        self.amount.delete(0, "end")
+        self.preview.delete("1.0", "end")
+        self.data = None
+        self.message = ""
+        self.status.config(text="Formulario limpio. Puedes pegar un nuevo registro.")
 
     def process(self):
         try:

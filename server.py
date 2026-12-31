@@ -135,6 +135,13 @@ def build_internal_pdf(path: Path | None, data: dict[str, str], amount: str) -> 
         "FECHA": datetime.now().astimezone().strftime("%d/%m/%y"),
         "MONTO": amount,
     }
+    styles = {
+        "MONTO": ("hebo", 20.0, (0, 0, 0)),
+        "FOLIO": ("hebo", 20.0, (0, 0, 0)),
+        "FECHA": ("hebo", 14.0, (0, 0, 0)),
+    }
+    default_style = ("helv", 10.0, (0.08, 0.08, 0.08))
+
     doc = fitz.open(PDF_TEMPLATE)
     try:
         for key, value in values.items():
@@ -144,13 +151,23 @@ def build_internal_pdf(path: Path | None, data: dict[str, str], amount: str) -> 
             # simplemente se omite su sustitución y se continúa con los demás.
             if not matches:
                 continue
+
+            fontname, fontsize, color = styles.get(key, default_style)
+            text = str(value)
             for page, rect in matches:
                 page.add_redact_annot(rect, fill=(1, 1, 1))
                 page.apply_redactions()
-                area = fitz.Rect(rect.x0, rect.y0 - 1,
-                                 min(rect.x0 + 490, page.rect.width - 45), rect.y1 + 8)
-                page.insert_textbox(area, str(value), fontsize=10,
-                                    fontname="helv", color=(0.08, 0.08, 0.08))
+                text_len = fitz.get_text_length(
+                    text, fontname=fontname, fontsize=fontsize
+                )
+                x = (page.rect.width - text_len) / 2.0
+                page.insert_text(
+                    fitz.Point(x, rect.y1 - 1.5),
+                    text,
+                    fontname=fontname,
+                    fontsize=fontsize,
+                    color=color,
+                )
         if path is None:
             return doc.tobytes(garbage=4, deflate=True)
         doc.save(path, garbage=4, deflate=True)

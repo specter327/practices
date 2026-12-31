@@ -140,8 +140,10 @@ def build_internal_pdf(path: Path | None, data: dict[str, str], amount: str) -> 
         for key, value in values.items():
             marker = "{{" + key + "}}"
             matches = [(page, rect) for page in doc for rect in page.search_for(marker)]
+            # Los marcadores son opcionales: si la plantilla no incluye uno,
+            # simplemente se omite su sustitución y se continúa con los demás.
             if not matches:
-                raise ValueError(f"La plantilla PDF no contiene el marcador requerido {marker}.")
+                continue
             for page, rect in matches:
                 page.add_redact_annot(rect, fill=(1, 1, 1))
                 page.apply_redactions()

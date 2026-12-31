@@ -224,7 +224,7 @@ def generate(payload: GenerateRequest):
     try:
         data, amount, _ = prepare(payload.raw, payload.amount)
         ORDERS.mkdir(parents=True, exist_ok=True)
-        target = ORDERS / f"resumen-interno-{data['FOLIO URL']}.pdf"
+        target = ORDERS / f"orden-liberacion-{data['FOLIO URL']}.pdf"
         if target.exists() and not payload.overwrite:
             raise HTTPException(status_code=409, detail="El PDF ya existe. Confirma si deseas reemplazarlo.")
         build_internal_pdf(target, data, amount)

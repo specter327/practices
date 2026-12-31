@@ -29,9 +29,10 @@
         <textarea id="message" class="message-preview" readonly placeholder="El mensaje aparecerá aquí después de procesar los datos."></textarea>
         <div class="actions">
           <div class="action-group"><p>PORTAPAPELES</p><div class="button-row"><button id="copy-message" class="btn btn-secondary" disabled>▣ Copiar mensaje</button><button id="copy-phone" class="btn btn-secondary" disabled>⌕ Copiar número</button></div></div>
-          <div class="action-group"><p>DOCUMENTOS</p><div class="button-row"><button id="generate" class="btn btn-primary" disabled>↓ Generar PDF interno</button><button id="open-orders" class="btn btn-secondary">↗ Abrir órdenes</button></div></div>
+          <div class="action-group"><p>DOCUMENTOS</p><div class="button-row"><button id="preview-pdf" class="btn btn-secondary" disabled>◫ Vista previa PDF</button><button id="generate" class="btn btn-primary" disabled>↓ Generar PDF interno</button><button id="open-orders" class="btn btn-secondary">↗ Abrir órdenes</button></div></div>
           <div class="action-group"><p>FORMULARIO</p><div class="button-row"><button id="clear" class="btn btn-quiet">Limpiar todo</button></div></div>
         </div>
+        <div id="pdf-preview-wrap" class="pdf-preview-wrap" hidden><div class="pdf-preview-heading"><strong>Vista previa del PDF interno</strong><button id="close-pdf-preview" class="btn btn-quiet">Cerrar vista previa</button></div><iframe id="pdf-preview" title="Vista previa del PDF interno"></iframe></div>
       </section>
     </section>
     <footer class="footer"><div id="status-dot" class="status-dot"></div><p id="status">Iniciando servicio local…</p><span id="template-status">Comprobando plantillas</span></footer>

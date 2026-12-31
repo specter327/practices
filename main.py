@@ -203,8 +203,6 @@ class App(tk.Tk):
         preview_header = ttk.Frame(preview_card, style="Card.TFrame")
         preview_header.pack(fill="x", pady=(0, 10))
         ttk.Label(preview_header, text="02  ·  Vista previa del mensaje", style="Section.TLabel").pack(side="left")
-        ttk.Label(preview_header, text="Se conservan literalmente ** y __",
-                  style="Card.TLabel", foreground="#9aa8ba").pack(side="right")
 
         preview_wrap = ttk.Frame(preview_card, style="Card.TFrame")
         preview_wrap.pack(fill="both", expand=True)
@@ -223,10 +221,10 @@ class App(tk.Tk):
         actions.pack(fill="x", pady=(14, 0))
         ttk.Button(actions, text="Limpiar", command=self.clear_form).pack(side="left")
         ttk.Button(actions, text="Copiar mensaje", command=self.copy_message).pack(side="left", padx=(8, 0))
-        ttk.Button(actions, text="Copiar teléfono", command=self.copy_phone).pack(side="left", padx=(8, 0))
-        ttk.Button(actions, text="Abrir carpeta", command=self.open_orders).pack(side="right")
+        ttk.Button(actions, text="Copiar número", command=self.copy_phone).pack(side="left", padx=(8, 0))
+        ttk.Button(actions, text="Abrir carpeta de órdenes", command=self.open_orders).pack(side="right")
         ttk.Button(actions, text="Ver plantilla PDF", command=self.open_pdf_template).pack(side="right", padx=(0, 8))
-        ttk.Button(actions, text="Generar PDF interno", style="Primary.TButton",
+        ttk.Button(actions, text="Generar PDF", style="Primary.TButton",
                    command=self.generate).pack(side="right", padx=(0, 8))
 
         status_bar = ttk.Frame(outer, padding=(12, 9))

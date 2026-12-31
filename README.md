@@ -34,10 +34,11 @@ Las plantillas deben permanecer junto a \`main.py\`. La aplicación no las crea 
 1. Pega una sola fila tabulada de Excel, con o sin encabezados.
 2. Introduce el monto manual en MXN.
 3. Pulsa **Procesar y previsualizar**.
-4. Revisa la vista previa y utiliza **Copiar mensaje** o **Copiar número**.
-5. Pulsa **Generar PDF interno** para guardar el PDF en \`orders/\` y descargarlo en el navegador.
-6. Si ya existe un PDF para ese folio, se solicita confirmación antes de reemplazarlo.
-7. **Abrir órdenes** abre la carpeta local con el administrador de archivos del equipo.
+4. Revisa la vista previa del mensaje y utiliza **Copiar mensaje** o **Copiar número**.
+5. Pulsa **Vista previa PDF** para revisar el documento antes de guardarlo.
+6. Pulsa **Generar PDF interno** para guardar el PDF en \`orders/\` y descargarlo en el navegador.
+7. Si ya existe un PDF para ese folio, se solicita confirmación antes de reemplazarlo.
+8. **Abrir órdenes** abre la carpeta local con el administrador de archivos del equipo.
 
 Atajo: \`Ctrl+Enter\` procesa los datos.
 

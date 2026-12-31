@@ -64,34 +64,37 @@ def render_template(template, values):
     return re.sub(r"\{([A-Z0-9_]+)\}|<([A-Z0-9_]+)>", replace, template)
 
 def build_internal_pdf(path, data, amount):
+    """Rellena la plantilla PDF externa y guarda una copia independiente."""
     try:
         import fitz
     except ImportError as exc:
         raise RuntimeError("Falta PyMuPDF. Instálalo con: python3 -m pip install --user pymupdf") from exc
-    doc = fitz.open()
-    page = doc.new_page(width=595, height=842)
-    blue = (0.05, 0.19, 0.36)
-    page.insert_text((46, 52), "RESUMEN INTERNO DE REGISTRO", fontsize=17, color=blue)
-    page.draw_line((46, 66), (549, 66), color=blue, width=1.2)
-    page.insert_textbox((46, 82, 549, 116), "DOCUMENTO INTERNO — NO ES UNA AUTORIZACIÓN BANCARIA NI UNA INSTRUCCIÓN DE PAGO.", fontsize=9, color=(0.55, 0.12, 0.12))
-    fields = [
-        ("Folio de referencia", data["FOLIO URL"]),
-        ("Nombre", data["NOMBRE"]),
-        ("Modelo registrado", data["MODELO"].title()),
-        ("Ingreso registrado", data["INGRESOS"]),
-        ("Monto capturado manualmente", amount),
-        ("Teléfono", data["CELULAR"]),
-        ("Correo electrónico", data["CORREO ELECTRONICO"]),
-        ("Fecha de generación", datetime.now().astimezone().strftime("%d/%m/%y")),
-    ]
-    y = 150
-    for label, value in fields:
-        page.insert_text((46, y), label.upper(), fontsize=8, color=(0.35, 0.35, 0.35))
-        page.insert_textbox((46, y + 6, 549, y + 34), str(value)[:180], fontsize=11, color=(0.08, 0.08, 0.08))
-        y += 68
-    page.insert_text((46, 800), "Generado localmente para revisión y seguimiento interno.", fontsize=8, color=(0.4, 0.4, 0.4))
-    doc.save(path)
-    doc.close()
+    if not PDF_TEMPLATE.is_file():
+        raise FileNotFoundError(f"No se encontró la plantilla PDF externa: {PDF_TEMPLATE}")
+    values = {
+        "FOLIO": data["FOLIO URL"], "NOMBRE": data["NOMBRE"],
+        "PRODUCTO": data.get("PRODUCTO", ""), "MODELO": data["MODELO"],
+        "REFERENCIA": data.get("REFERENCIA", ""),
+        "CORREO_ELECTRONICO": data["CORREO ELECTRONICO"],
+        "TELEFONO": data["CELULAR"],
+        "FECHA": datetime.now().astimezone().strftime("%d/%m/%y"),
+        "MONTO": amount,
+    }
+    doc = fitz.open(PDF_TEMPLATE)
+    try:
+        for key, value in values.items():
+            marker = "{{" + key + "}}"
+            matches = [(page, rect) for page in doc for rect in page.search_for(marker)]
+            if not matches:
+                raise ValueError(f"La plantilla PDF no contiene el marcador requerido {marker}.")
+            for page, rect in matches:
+                page.add_redact_annot(rect, fill=(1, 1, 1))
+                page.apply_redactions()
+                area = fitz.Rect(rect.x0, rect.y0 - 1, min(rect.x0 + 490, page.rect.width - 45), rect.y1 + 8)
+                page.insert_textbox(area, str(value), fontsize=10, fontname="helv", color=(0.08, 0.08, 0.08))
+        doc.save(path, garbage=4, deflate=True)
+    finally:
+        doc.close()
 
 class App(tk.Tk):
     def __init__(self):
@@ -177,7 +180,9 @@ class App(tk.Tk):
                 "CORREO_ELECTRONICO": data["CORREO ELECTRONICO"],
                 "FECHA": datetime.now().astimezone().strftime("%d/%m/%y"),
             }
-            template = TEMPLATE.read_text(encoding="utf-8") if TEMPLATE.exists() else "Hola **{PRIMER_NOMBRE}**.\\n\\nModelo: **{MODELO}**\\nFolio interno: **{FOLIO}**\\n"
+            if not TEMPLATE.is_file():
+                raise FileNotFoundError(f"No se encontró la plantilla de texto externa: {TEMPLATE}")
+            template = TEMPLATE.read_text(encoding="utf-8")
             self.message = render_template(template, values)
             self.data = data
             self.preview.delete("1.0", "end")
